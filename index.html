@@ -2,288 +2,318 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <title>Stark Architect v26 - Full Group Logic</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Stark Architect v13 - Omni HUD</title>
     <style>
-        body { margin: 0; overflow: hidden; background: #000; font-family: 'Segoe UI', sans-serif; color: #00d2ff; }
-        #ui { position: absolute; top: 10px; left: 10px; background: rgba(0,10,25,0.96); padding: 12px; border: 1px solid #00d2ff; border-radius: 8px; width: 270px; z-index: 100; box-shadow: 0 0 25px rgba(0,210,255,0.5); max-height: 95vh; overflow-y: auto; }
-        #info { position: absolute; top: 10px; right: 10px; background: rgba(0,10,25,0.9); padding: 15px; border: 1px solid #00d2ff; border-radius: 8px; text-align: right; border-left: 4px solid #00d2ff; }
-        .btn { background: #00d2ff; color: #000; border: none; padding: 8px; font-weight: bold; cursor: pointer; border-radius: 4px; font-size: 10px; width: 100%; margin-top: 5px; text-transform: uppercase; transition: 0.2s; }
-        .btn:hover { background: #fff; box-shadow: 0 0 15px #00d2ff; }
-        .btn-red { background: #ff4444; color: white; margin-top: 15px; }
-        select { background: #001a33; border: 1px solid #00d2ff; color: white; padding: 5px; font-size: 11px; width: 100%; margin-top: 3px; }
-        label { font-size: 9px; text-transform: uppercase; opacity: 0.7; letter-spacing: 1px; display: block; margin-top: 10px; color: #aaa; }
-        #msg { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #ff4444; color: white; padding: 10px 20px; border-radius: 5px; display: none; z-index: 1000; font-weight: bold; border: 1px solid #fff; }
-        .active-label { color: #fff; font-size: 14px; margin: 5px 0; font-weight: bold; }
-        ::-webkit-scrollbar { width: 4px; }
-        ::-webkit-scrollbar-thumb { background: #00d2ff; }
+        body { margin:0; overflow:hidden; background:#000; font-family:'Segoe UI', sans-serif; color:#00d2ff }
+        #stark-toggle { position:absolute; top:15px; left:15px; z-index:1001; background:#00d2ff; color:#000; border:none; padding:12px; border-radius:5px; font-weight:bold; cursor:pointer; box-shadow:0 0 15px #00d2ff; text-transform:uppercase; }
+        #ui { position:absolute; top:0; left:0; bottom:0; width:280px; background:rgba(0,8,20,0.98); border-right:1px solid #00d2ff; padding:80px 15px 20px; z-index:100; overflow-y:auto; transition:0.3s ease; box-sizing: border-box; }
+        #ui.collapsed { transform:translateX(-100%); }
+        #info { position:absolute; top:15px; right:15px; background:rgba(0,15,30,0.9); border:1px solid #00d2ff; padding:15px; border-radius:8px; text-align:right; border-left:5px solid #00d2ff; pointer-events:none; }
+        .btn { background:#00d2ff; color:#000; border:none; padding:10px; font-weight:bold; cursor:pointer; border-radius:4px; font-size:10px; width:100%; margin-top:5px; text-transform:uppercase; transition:0.2s; }
+        .btn:hover { background:#fff; box-shadow:0 0 10px #00d2ff; }
+        .btn-red { background:#ff4444; color:#fff; margin-top:15px; }
+        select, input { background:#001a33; border:1px solid #00d2ff; color:#fff; padding:8px; font-size:11px; width:100%; margin-top:3px; border-radius:4px; }
+        label { font-size:9px; text-transform:uppercase; opacity:0.7; letter-spacing:1px; margin-top:12px; display:block; color:#aaa; }
+        .status-pill { font-size:10px; font-weight:bold; padding:4px 10px; border-radius:20px; display:inline-block; margin-top:8px; border:1px solid; }
+        .aromatic { border-color:#00ff88; color:#00ff88; background:rgba(0,255,136,0.1); }
+        .non { border-color:#888; color:#888; }
+        #msg { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #ff4444; color: white; padding: 10px 20px; border-radius: 5px; display: none; z-index: 1000; font-weight: bold; }
+        ::-webkit-scrollbar { width:4px; }
+        ::-webkit-scrollbar-thumb { background:#00d2ff; }
+        optgroup { background:#000; color:#00d2ff; }
     </style>
 </head>
 <body>
 
-    <div id="msg"></div>
+<button id="stark-toggle" onclick="toggleSidebar()">☰ INTERFACE</button>
 
-    <div id="ui">
-        <div style="font-weight: bold; color: #00d2ff; font-size: 14px; text-align: center; border-bottom: 1px solid #333; padding-bottom: 8px;">STARK INDUSTRIES: LAB HUD</div>
-        
-        <label>Selected Node</label>
-        <div id="active-atom" class="active-label">C-0</div>
-        
-        <label>Element (1-118)</label>
-        <select id="el-select"></select>
+<div id="ui">
+    <div style="font-weight:bold;text-align:center;font-size:14px;border-bottom:1px solid #333;padding-bottom:10px">STARK OMNI-LAB v26</div>
 
-        <label>Bond Type</label>
-        <select id="bond-type">
-            <option value="1">Single Bond (σ)</option>
-            <option value="2">Double Bond (π)</option>
-            <option value="3">Triple Bond (2π)</option>
-        </select>
-        <button class="btn" onclick="userAttachAtom()">Add Atom</button>
+    <label>Active Atom</label>
+    <div id="active-atom" style="font-size:16px; font-weight:bold; color:#fff;">C-0</div>
 
-        <hr style="border:0; border-top:1px solid #222; margin: 15px 0;">
-
-        <label>Functional Group Library</label>
-        <select id="group-select">
-            <optgroup label="Hydrocarbons">
-                <option value="Benzene">Benzene Ring</option>
-                <option value="CH3">Methyl (-CH3)</option>
-                <option value="Ethyl">Ethyl (-C2H5)</option>
-                <option value="Vinyl">Vinyl (-CH=CH2)</option>
-                <option value="Ethynyl">Ethynyl (-C≡CH)</option>
-            </optgroup>
-            <optgroup label="Oxygen / Carbonyls">
-                <option value="OH">Alcohol (-OH)</option>
-                <option value="Ether">Ether (-O-CH3)</option>
-                <option value="CHO">Aldehyde (-CHO)</option>
-                <option value="Ketone">Ketone (-CO-CH3)</option>
-                <option value="COOH">Carboxylic Acid</option>
-                <option value="Ester">Ester (-COO-CH3)</option>
-                <option value="Anhydride">Acid Anhydride</option>
-                <option value="COCl">Acyl Halide (-COCl)</option>
-            </optgroup>
-            <optgroup label="Nitrogen">
-                <option value="NH2">Amine (-NH2)</option>
-                <option value="Amide">Amide (-CONH2)</option>
-                <option value="CN">Nitrile (-C≡N)</option>
-                <option value="Imine">Imine (=NH)</option>
-                <option value="Azide">Azide (-N3)</option>
-            </optgroup>
-            <optgroup label="Sulfur / Bio / Other">
-                <option value="SH">Thiol (-SH)</option>
-                <option value="Thioether">Thioether (-S-CH3)</option>
-                <option value="S-S">Disulfide (-S-S-)</option>
-                <option value="Thioester">Thioester (-CO-SCH3)</option>
-                <option value="PO4">Phosphate Group</option>
-                <option value="SO3H">Sulfonic Acid</option>
-            </optgroup>
-        </select>
-        <button class="btn" onclick="processGroupSelection()" style="background:#00ff88">Attach Group</button>
-
-        <button class="btn btn-red" onclick="removeAtom()">REMOVE SELECTED</button>
-        <button class="btn" style="background:#333; color:#fff;" onclick="location.reload()">REBOOT SYSTEM</button>
+    <label>Analytics</label>
+    <div style="display:flex; align-items:center; gap:10px; margin-top:5px; background:rgba(0,210,255,0.1); padding:8px; border-radius:4px;">
+        <input type="checkbox" id="chiral-check" onchange="runAnalysis()" checked> 
+        <span style="font-size:10px; font-weight:bold;">CHIRALITY BOXES</span>
     </div>
 
-    <div id="info">
-        <label>HILL ANALYSIS</label>
-        <div id="formula" style="font-size: 22px; font-weight: bold; color: #fff;">C1</div>
+    <label>Element & Bond</label>
+    <select id="el-select"></select>
+    <select id="bond-type">
+        <option value="1">Single Bond</option>
+        <option value="2">Double Bond</option>
+        <option value="3">Triple Bond</option>
+    </select>
+    <button class="btn" onclick="userAddAtom()">Add Atom</button>
+
+    <label>Rings (3-100)</label>
+    <div style="display:flex;gap:5px">
+        <input type="number" id="ring-size" value="6" min="3" max="100">
+        <button class="btn" style="margin:0;" onclick="userAddRing()">Create</button>
     </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <label>Functional Group Library</label>
+    <select id="group-select">
+        <optgroup label="Hydrocarbons">
+            <option value="Benzene">Benzene Ring</option>
+            <option value="CH3">Methyl (-CH3)</option>
+            <option value="Ethyl">Ethyl (-C2H5)</option>
+            <option value="Vinyl">Vinyl (-CH=CH2)</option>
+            <option value="Ethynyl">Ethynyl (-C≡CH)</option>
+        </optgroup>
+        <optgroup label="Oxygen / Carbonyls">
+            <option value="OH">Hydroxyl (-OH)</option>
+            <option value="CHO">Aldehyde (-CHO)</option>
+            <option value="COOH">Carboxyl (-COOH)</option>
+            <option value="Ether">Ether (-O-Me)</option>
+            <option value="Ketone">Ketone (-CO-Me)</option>
+        </optgroup>
+        <optgroup label="Nitrogen / Sulfur">
+            <option value="NH2">Amine (-NH2)</option>
+            <option value="CN">Nitrile (-C≡N)</option>
+            <option value="SH">Thiol (-SH)</option>
+            <option value="SO3H">Sulfonyl (-SO3H)</option>
+        </optgroup>
+        <optgroup label="Biological">
+            <option value="PO4">Phosphate Group</option>
+        </optgroup>
+    </select>
+    <button class="btn" onclick="processGroups()" style="background:#00ff88">Attach Group</button>
 
-    <script>
-        // --- 118 ELEMENTS ---
-        const SYMBOLS = ["H","He","Li","Be","B","C","N","O","F","Ne","Na","Mg","Al","Si","P","S","Cl","Ar","K","Ca","Sc","Ti","V","Cr","Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br","Kr","Rb","Sr","Y","Zr","Nb","Mo","Tc","Ru","Rh","Pd","Ag","Cd","In","Sn","Sb","Te","I","Xe","Cs","Ba","La","Ce","Pr","Nd","Pm","Sm","Eu","Gd","Tb","Dy","Ho","Er","Tm","Yb","Lu","Hf","Ta","W","Re","Os","Ir","Pt","Au","Hg","Tl","Pb","Bi","Po","At","Rn","Fr","Ra","Ac","Th","Pa","U","Np","Pu","Am","Cm","Bk","Cf","Es","Fm","Md","No","Lr","Rf","Db","Sg","Bh","Hs","Mt","Ds","Rg","Cn","Nh","Fl","Mc","Lv","Ts","Og"];
-        function getVal(z) { const m={1:1,6:4,7:3,8:2,9:1,15:5,16:6,17:1,35:1,53:1}; return m[z]||(z%18==0?0:4); }
+    <hr>
+    <button class="btn" onclick="hydrogenate()" style="background:#444; color:#fff">Hydrogenate (SATURATE)</button>
+    <button class="btn btn-red" onclick="removeAtom()">Remove Selected</button>
+    <button class="btn" onclick="location.reload()" style="background:#222; border:1px solid #444; color:#aaa;">Reset System</button>
+</div>
 
-        const CONFIG = {};
-        const elSelect = document.getElementById('el-select');
-        SYMBOLS.forEach((s, i) => {
-            const z = i + 1;
-            CONFIG[s] = { color: new THREE.Color().setHSL((z * 15) / 360, 0.7, 0.4).getHex(), val: getVal(z), r: z < 10 ? 0.45 : 0.65 };
-            const opt = document.createElement('option'); opt.value = s; opt.innerText = `${z}. ${s}`; elSelect.appendChild(opt);
-        });
-        elSelect.value = "C";
+<div id="info">
+    <label>Formula</label>
+    <div id="formula" style="font-size:22px; font-weight:bold; color:#fff;">-</div>
+    <label>Aromaticity</label>
+    <div id="arom-status" class="status-pill non">NON-AROMATIC</div>
+</div>
 
-        // --- SCENE ---
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 1000);
-        camera.position.set(15, 15, 15);
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setClearColor(0x020202);
-        document.body.appendChild(renderer.domElement);
-        const controls = new THREE.OrbitControls(camera, renderer.domElement);
-        const raycaster = new THREE.Raycaster();
-        const mouse = new THREE.Vector2();
-        scene.add(new THREE.AmbientLight(0xffffff, 0.4));
-        const light = new THREE.PointLight(0xffffff, 1.2); light.position.set(20, 20, 20); scene.add(light);
+<div id="msg"></div>
 
-        let atoms = []; let bonds = []; let selectedAtom = null; let idCounter = 0; let bondCounter = 0;
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 
-        function showMsg(t) {
-            const m = document.getElementById('msg');
-            m.innerText = t; m.style.display = 'block';
-            setTimeout(() => m.style.display = 'none', 3000);
+<script>
+// --- CPK & CONFIG ---
+const SYMBOLS = ["H","He","Li","Be","B","C","N","O","F","Ne","Na","Mg","Al","Si","P","S","Cl","Ar","K","Ca","Sc","Ti","V","Cr","Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br","Kr","Rb","Sr","Y","Zr","Nb","Mo","Tc","Ru","Rh","Pd","Ag","Cd","In","Sn","Sb","Te","I","Xe","Cs","Ba","La","Ce","Pr","Nd","Pm","Sm","Eu","Gd","Tb","Dy","Ho","Er","Tm","Yb","Lu","Hf","Ta","W","Re","Os","Ir","Pt","Au","Hg","Tl","Pb","Bi","Po","At","Rn","Fr","Ra","Ac","Th","Pa","U","Np","Pu","Am","Cm","Bk","Cf","Es","Fm","Md","No","Lr","Rf","Db","Sg","Bh","Hs","Mt","Ds","Rg","Cn","Nh","Fl","Mc","Lv","Ts","Og"];
+const CPK = { H:0xffffff, C:0x333333, N:0x3050f8, O:0xff3333, F:0x90e050, Cl:0x1ff01f, Br:0xa62929, I:0x940094, S:0xffff30, P:0xff8000, Fe:0xffa500, Au:0xffd700 };
+
+const CONFIG = {};
+SYMBOLS.forEach((s, i) => {
+    const z = i + 1;
+    const vMap = {1:1, 5:3, 6:4, 7:3, 8:2, 9:1, 15:5, 16:6, 17:1, 35:1, 53:1};
+    CONFIG[s] = { val: vMap[z] || 4, r: z < 10 ? 0.45 : 0.65, color: CPK[s] || new THREE.Color().setHSL((z * 20) / 360, 0.8, 0.4).getHex() };
+    const o = document.createElement('option'); o.value = s; o.innerText = `${z}. ${s}`; document.getElementById('el-select').appendChild(o);
+});
+document.getElementById('el-select').value = "C";
+
+// --- SCENE ---
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 1000);
+camera.position.set(12, 12, 12);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x020202);
+document.body.appendChild(renderer.domElement);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+const light = new THREE.PointLight(0xffffff, 1); light.position.set(20, 20, 20); scene.add(light);
+
+let atoms = [], bonds = [], aid = 0, bid = 0, selected = null;
+const analysisGroup = new THREE.Group(); scene.add(analysisGroup);
+
+function toggleSidebar() { document.getElementById('ui').classList.toggle('collapsed'); }
+function showErr(t) { const m = document.getElementById('msg'); m.innerText = t; m.style.display = 'block'; setTimeout(() => m.style.display = 'none', 2500); }
+
+function createLabel(text) {
+    const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'white'; ctx.font = 'bold 70px Segoe UI'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'black'; ctx.shadowBlur = 10; ctx.fillText(text, 64, 64);
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), depthTest: false }));
+    sprite.scale.set(1, 1, 1); return sprite;
+}
+
+function createAtom(sym, pos) {
+    const c = CONFIG[sym];
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(c.r, 24, 24), new THREE.MeshPhongMaterial({ color: c.color, shininess: 80 }));
+    mesh.position.copy(pos); mesh.userData.aid = aid;
+    mesh.add(createLabel(sym)); scene.add(mesh);
+    const a = { id: aid++, sym, mesh, val: c.val, used: 0, b: [] };
+    atoms.push(a); updateHUD(); return a;
+}
+
+function addBond(a1, a2, order) {
+    if(a1.used + order > a1.val || a2.used + order > a2.val) return null;
+    const group = new THREE.Group();
+    const vec = a2.mesh.position.clone().sub(a1.mesh.position);
+    const len = vec.length();
+    const axis = new THREE.Vector3(0, 1, 0);
+    const perp = new THREE.Vector3(0, 0, 1).cross(vec).normalize();
+    if(perp.length() < 0.1) perp.set(1,0,0);
+    const offsets = order === 1 ? [0] : order === 2 ? [-0.14, 0.14] : [-0.18, 0, 0.18];
+    offsets.forEach(o => {
+        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, len, 12), new THREE.MeshPhongMaterial({ color: 0x666666 }));
+        cyl.position.copy(a1.mesh.position).add(vec.clone().multiplyScalar(0.5));
+        if(order > 1) cyl.position.add(perp.clone().multiplyScalar(o));
+        cyl.quaternion.setFromUnitVectors(axis, vec.clone().normalize());
+        group.add(cyl);
+    });
+    scene.add(group);
+    const b = { id: bid++, a: a1, b: a2, order, group };
+    bonds.push(b); a1.b.push(b); a2.b.push(b); a1.used += order; a2.used += order;
+    return b;
+}
+
+function getSpace(parent, radius) {
+    const neighborDirs = parent.b.map(bo => (bo.a === parent ? bo.b : bo.a).mesh.position.clone().sub(parent.mesh.position).normalize());
+    let bestDir = new THREE.Vector3(Math.random()-0.5, 0.5, Math.random()-0.5).normalize();
+    let maxMin = -1;
+    for(let i=0; i<64; i++) {
+        const phi = Math.acos(-1 + (2 * i) / 64), theta = Math.sqrt(64 * Math.PI) * phi;
+        const v = new THREE.Vector3().setFromSphericalCoords(1, phi, theta);
+        const p = parent.mesh.position.clone().add(v.clone().multiplyScalar(2.2));
+        let collide = atoms.some(a => a.id !== parent.id && p.distanceTo(a.mesh.position) < (radius + CONFIG[a.sym].r + 0.6));
+        if(!collide) {
+            let mD = neighborDirs.length > 0 ? Math.min(...neighborDirs.map(nd => v.distanceTo(nd))) : 2;
+            if(mD > maxMin) { maxMin = mD; bestDir = v.clone(); }
         }
+    }
+    return bestDir;
+}
 
-        function createSymbolLabel(text) {
-            const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 128;
-            const ctx = canvas.getContext('2d');
-            ctx.fillStyle = 'white'; ctx.font = 'bold 72px Segoe UI'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.shadowColor = 'black'; ctx.shadowBlur = 8; ctx.fillText(text, 64, 64);
-            const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), depthTest: false }));
-            sprite.scale.set(1.0, 1.0, 1);
-            return sprite;
-        }
+function coreAttach(p, s, o) {
+    if(!p || p.used + o > p.val) { showErr(`Valency full on ${p.sym}`); return null; }
+    const dir = getSpace(p, CONFIG[s].r);
+    const a = createAtom(s, p.mesh.position.clone().add(dir.multiplyScalar(2.2)));
+    addBond(p, a, o); return a;
+}
 
-        function createAtom(sym, pos = new THREE.Vector3(0,0,0)) {
-            const c = CONFIG[sym];
-            const mesh = new THREE.Mesh(new THREE.SphereGeometry(c.r, 24, 24), new THREE.MeshPhongMaterial({ color: c.color, shininess: 80 }));
-            mesh.position.copy(pos); mesh.userData.atomId = idCounter;
-            mesh.add(createSymbolLabel(sym));
-            const atom = { id: idCounter++, sym, mesh, val: c.val, used: 0, connectedBonds: [] };
-            scene.add(mesh); atoms.push(atom); updateHUD(); return atom;
-        }
+// --- RECURSIVE GROUP ENGINE ---
+window.processGroups = () => {
+    if(!selected) return;
+    const type = document.getElementById('group-select').value;
+    let a, b, c;
+    switch(type) {
+        case "Benzene": userAddRing(6); break;
+        case "CH3": a=coreAttach(selected,"C",1); if(a){ coreAttach(a,"H",1); coreAttach(a,"H",1); select(coreAttach(a,"H",1)); } break;
+        case "Ethyl": a=coreAttach(selected,"C",1); if(a){ b=coreAttach(a,"C",1); if(b) select(b); } break;
+        case "Vinyl": a=coreAttach(selected,"C",1); if(a){ b=coreAttach(a,"C",2); if(b) select(b); } break;
+        case "Ethynyl": a=coreAttach(selected,"C",1); if(a){ b=coreAttach(a,"C",3); if(b) select(b); } break;
+        case "OH": a=coreAttach(selected,"O",1); if(a) select(coreAttach(a,"H",1)); break;
+        case "CHO": a=coreAttach(selected,"C",1); if(a){ coreAttach(a,"O",2); select(coreAttach(a,"H",1)); } break;
+        case "COOH": a=coreAttach(selected,"C",1); if(a){ coreAttach(a,"O",2); b=coreAttach(a,"O",1); if(b) select(coreAttach(b,"H",1)); } break;
+        case "NH2": a=coreAttach(selected,"N",1); if(a){ coreAttach(a,"H",1); select(coreAttach(a,"H",1)); } break;
+        case "CN": a=coreAttach(selected,"C",1); if(a) select(coreAttach(a,"N",3)); break;
+        case "SH": a=coreAttach(selected,"S",1); if(a) select(coreAttach(a,"H",1)); break;
+        case "SO3H": a=coreAttach(selected,"S",1); if(a){ coreAttach(a,"O",2); coreAttach(a,"O",2); b=coreAttach(a,"O",1); if(b) select(coreAttach(b,"H",1)); } break;
+        case "PO4": a=coreAttach(selected,"O",1); if(a){ b=coreAttach(a,"P",1); if(b){ coreAttach(b,"O",2); c=coreAttach(b,"O",1); select(c); } } break;
+        case "Ether": a=coreAttach(selected,"O",1); if(a) select(coreAttach(a,"C",1)); break;
+        case "Ester": a=coreAttach(selected,"C",1); if(a){ coreAttach(a,"O",2); b=coreAttach(a,"O",1); if(b) select(coreAttach(b,"C",1)); } break;
+        case "Ketone": a=coreAttach(selected,"C",1); if(a){ coreAttach(a,"O",2); select(coreAttach(a,"C",1)); } break;
+    }
+    runAnalysis();
+    if(ring.length >= 6) { aromUI.innerText = "AROMATIC"; huckelAnalysis(); };
+    function huckelAnalysis() {
+    const piAtoms = atoms.filter(a =>
+        a.sym === "C" &&
+        a.b.some(b => b.order === 2)
+    );
 
-        function selectAtom(atom) {
-            if (selectedAtom) selectedAtom.mesh.material.emissive.setHex(0x000000);
-            selectedAtom = atom; selectedAtom.mesh.material.emissive.setHex(0x004466);
-            document.getElementById('active-atom').innerText = `${atom.sym}-${atom.id}`;
-        }
+    const piElectrons = piAtoms.length * 2;
+    const aromUI = document.getElementById('arom-status');
 
-        function drawBondMesh(start, end, order) {
-            const vec = new THREE.Vector3().subVectors(end, start);
-            const len = vec.length();
-            const group = new THREE.Group();
-            const offsets = order === 1 ? [0] : order === 2 ? [-0.12, 0.12] : [-0.15, 0, 0.15];
-            const axis = new THREE.Vector3(0,1,0);
-            const perp = new THREE.Vector3().crossVectors(axis, vec).normalize();
-            if(perp.length() < 0.1) perp.set(1,0,0);
-            offsets.forEach(o => {
-                const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, len, 12), new THREE.MeshPhongMaterial({ color: 0x666666 }));
-                cyl.position.copy(start).add(vec.clone().multiplyScalar(0.5));
-                if(order > 1) cyl.position.add(perp.clone().multiplyScalar(o));
-                cyl.quaternion.setFromUnitVectors(axis, vec.clone().normalize());
-                group.add(cyl);
-            });
-            scene.add(group); return group;
-        }
+    if (piAtoms.length >= 5 && (piElectrons - 2) % 4 === 0) {
+        aromUI.innerText = "AROMATIC (HÜCKEL)";
+        aromUI.className = "status-pill aromatic";
+    } else {
+        aromUI.innerText = "NON-AROMATIC";
+        aromUI.className = "status-pill non";
+    }
+}
 
-        function addBond(a1, a2, order) {
-            const mesh = drawBondMesh(a1.mesh.position, a2.mesh.position, order);
-            const b = { id: bondCounter++, atomA: a1, atomB: a2, order, mesh };
-            bonds.push(b); a1.connectedBonds.push(b); a2.connectedBonds.push(b);
-            a1.used += order; a2.used += order;
-        }
+};
 
-        function coreAttach(parent, sym, order) {
-            if(!parent || parent.used + order > parent.val) { showMsg("VALENCY OVERFLOW"); return null; }
-            const neighbors = parent.connectedBonds.map(b => (b.atomA === parent ? b.atomB : b.atomA).mesh.position.clone().sub(parent.mesh.position).normalize());
-            let dir = new THREE.Vector3(Math.random()-0.5, Math.random()-0.5, Math.random()-0.5).normalize();
-            if(neighbors.length > 0) {
-                let bestD = dir; let maxMin = -1;
-                for(let i=0; i<35; i++){
-                    let td = new THREE.Vector3(Math.random()-0.5, Math.random()-0.5, Math.random()-0.5).normalize();
-                    let minD = Math.min(...neighbors.map(n => td.distanceTo(n)));
-                    if(minD > maxMin){ maxMin = minD; bestD = td; }
-                }
-                dir = bestD;
-            }
-            const pos = parent.mesh.position.clone().add(dir.multiplyScalar(2.2));
-            const child = createAtom(sym, pos);
-            addBond(parent, child, order);
-            return child;
-        }
+window.userAddRing = (fs = null) => {
+    if(!selected) return;
+    const n = fs || parseInt(document.getElementById('ring-size').value);
+    const dir = getSpace(selected, 2.5);
+    const radius = 1.6 / (2 * Math.sin(Math.PI / n));
+    const center = selected.mesh.position.clone().add(dir.multiplyScalar(radius + 2.4));
+    const up = new THREE.Vector3(0,1,0).cross(dir).normalize();
+    const right = dir.clone().cross(up).normalize();
+    const ra = [];
+    for(let i=0; i<n; i++){
+        const ang = (i/n)*Math.PI*2;
+        const p = center.clone().add(right.clone().multiplyScalar(Math.cos(ang)*radius)).add(up.clone().multiplyScalar(Math.sin(ang)*radius));
+        ra.push(createAtom("C", p));
+    }
+    for(let i=0; i<n; i++) addBond(ra[i], ra[(i+1)%n], (n==6 && i%2==0 ? 2 : 1));
+    addBond(selected, ra[0], 1); select(ra[0]); runAnalysis();
+};
 
-        // --- GROUP LOGIC ---
-        window.processGroupSelection = () => {
-            if(!selectedAtom) return;
-            const t = document.getElementById('group-select').value;
-            let a, b, c;
-            switch(t) {
-                case "Benzene": createBenzene(selectedAtom); break;
-                case "CH3": a = coreAttach(selectedAtom,"C",1); if(a){ coreAttach(a,"H",1); coreAttach(a,"H",1); selectAtom(coreAttach(a,"H",1)); } break;
-                case "Ethyl": a = coreAttach(selectedAtom,"C",1); if(a){ coreAttach(a,"H",1); coreAttach(a,"H",1); b = coreAttach(a,"C",1); if(b){ coreAttach(b,"H",1); coreAttach(b,"H",1); selectAtom(coreAttach(b,"H",1)); } } break;
-                case "Vinyl": a = coreAttach(selectedAtom,"C",1); if(a){ coreAttach(a,"H",1); b = coreAttach(a,"C",2); if(b){ coreAttach(b,"H",1); selectAtom(coreAttach(b,"H",1)); } } break;
-                case "Ethynyl": a = coreAttach(selectedAtom,"C",1); if(a){ b = coreAttach(a,"C",3); if(b) selectAtom(coreAttach(b,"H",1)); } break;
-                case "OH": a = coreAttach(selectedAtom,"O",1); if(a) selectAtom(coreAttach(a,"H",1)); break;
-                case "Ether": a = coreAttach(selectedAtom,"O",1); if(a){ b = coreAttach(a,"C",1); if(b){ coreAttach(b,"H",1); coreAttach(b,"H",1); selectAtom(coreAttach(b,"H",1)); } } break;
-                case "CHO": a = coreAttach(selectedAtom,"C",1); if(a){ coreAttach(a,"O",2); selectAtom(coreAttach(a,"H",1)); } break;
-                case "Ketone": a = coreAttach(selectedAtom,"C",1); if(a){ coreAttach(a,"O",2); b = coreAttach(a,"C",1); if(b){ coreAttach(b,"H",1); coreAttach(b,"H",1); selectAtom(coreAttach(b,"H",1)); } } break;
-                case "COOH": a = coreAttach(selectedAtom,"C",1); if(a){ coreAttach(a,"O",2); b = coreAttach(a,"O",1); if(b) selectAtom(coreAttach(b,"H",1)); } break;
-                case "Ester": a = coreAttach(selectedAtom,"C",1); if(a){ coreAttach(a,"O",2); b = coreAttach(a,"O",1); if(b){ c = coreAttach(b,"C",1); if(c) selectAtom(c); } } break;
-                case "Anhydride": a = coreAttach(selectedAtom,"C",1); if(a){ coreAttach(a,"O",2); b = coreAttach(a,"O",1); if(b){ c = coreAttach(b,"C",1); if(c) coreAttach(c,"O",2); selectAtom(c); } } break;
-                case "COCl": a = coreAttach(selectedAtom,"C",1); if(a){ coreAttach(a,"O",2); selectAtom(coreAttach(a,"Cl",1)); } break;
-                case "NH2": a = coreAttach(selectedAtom,"N",1); if(a){ coreAttach(a,"H",1); selectAtom(coreAttach(a,"H",1)); } break;
-                case "Amide": a = coreAttach(selectedAtom,"C",1); if(a){ coreAttach(a,"O",2); b = coreAttach(a,"N",1); if(b){ coreAttach(b,"H",1); selectAtom(coreAttach(b,"H",1)); } } break;
-                case "CN": a = coreAttach(selectedAtom,"C",1); if(a) selectAtom(coreAttach(a,"N",3)); break;
-                case "Imine": a = coreAttach(selectedAtom,"C",1); if(a) selectAtom(coreAttach(a,"N",2)); break;
-                case "Azide": a = coreAttach(selectedAtom,"N",1); if(a){ b = coreAttach(a,"N",2); if(b) selectAtom(coreAttach(b,"N",2)); } break;
-                case "SH": a = coreAttach(selectedAtom,"S",1); if(a) selectAtom(coreAttach(a,"H",1)); break;
-                case "Thioether": a = coreAttach(selectedAtom,"S",1); if(a){ b = coreAttach(a,"C",1); if(b) selectAtom(b); } break;
-                case "S-S": a = coreAttach(selectedAtom,"S",1); if(a) selectAtom(coreAttach(a,"S",1)); break;
-                case "Thioester": a = coreAttach(selectedAtom,"C",1); if(a){ coreAttach(a,"O",2); b = coreAttach(a,"S",1); if(b) selectAtom(b); } break;
-                case "PO4": a = coreAttach(selectedAtom,"O",1); if(a){ b = coreAttach(a,"P",1); if(b){ coreAttach(b,"O",2); coreAttach(b,"O",1); selectAtom(coreAttach(b,"O",1)); } } break;
-                case "SO3H": a = coreAttach(selectedAtom,"S",1); if(a){ coreAttach(a,"O",2); coreAttach(a,"O",2); b = coreAttach(a,"O",1); if(b) selectAtom(coreAttach(b,"H",1)); } break;
-            }
-        };
+// --- SYSTEM ---
+function runAnalysis() {
+    analysisGroup.clear();
+    const aromUI = document.getElementById('arom-status');
+    if(document.getElementById('chiral-check').checked) {
+        atoms.forEach(a => { if(a.b.length === 4) {
+            const box = new THREE.Mesh(new THREE.BoxGeometry(1.6,1.6,1.6), new THREE.MeshBasicMaterial({color:0xffff00, wireframe:true, transparent:true, opacity:0.5}));
+            box.position.copy(a.mesh.position); analysisGroup.add(box);
+        }});
+    }
+    const ring = atoms.filter(a => a.sym === "C" && a.b.some(bo => bo.order === 2));
+    if(ring.length >= 6) { aromUI.innerText = "AROMATIC"; aromUI.className = "status-pill aromatic"; }
+    else { aromUI.innerText = "NON-AROMATIC"; aromUI.className = "status-pill non"; }
+}
 
-        function createBenzene(p) {
-            const neighbors = p.connectedBonds.map(b => (b.atomA === p ? b.atomB : b.atomA).mesh.position.clone().sub(p.mesh.position).normalize());
-            let attachDir = new THREE.Vector3(1, 0, 0);
-            if(neighbors.length > 0) { attachDir.set(0,0,0); neighbors.forEach(n => attachDir.sub(n)); attachDir.normalize(); }
-            const up = Math.abs(attachDir.y) > 0.9 ? new THREE.Vector3(1,0,0) : new THREE.Vector3(0,1,0);
-            const right = new THREE.Vector3().crossVectors(attachDir, up).normalize();
-            const ringUp = new THREE.Vector3().crossVectors(right, attachDir).normalize();
-            const r0_pos = p.mesh.position.clone().add(attachDir.clone().multiplyScalar(2.0));
-            const r0 = createAtom("C", r0_pos);
-            const hexR = 1.45; const center = r0_pos.clone().add(attachDir.clone().multiplyScalar(hexR));
-            const ring = [r0];
-            for(let i=1; i<6; i++) {
-                const ang = i * (Math.PI / 3);
-                const pos = center.clone().add(attachDir.clone().multiplyScalar(-Math.cos(ang) * hexR)).add(right.clone().multiplyScalar(Math.sin(ang) * hexR));
-                ring.push(createAtom("C", pos));
-            }
-            for(let i=0; i<6; i++) addBond(ring[i], ring[(i+1)%6], (i%2==0?2:1));
-            addBond(p, r0, 1); selectAtom(ring[3]);
-        }
+window.userAddAtom = () => { const a = coreAttach(selected, document.getElementById('el-select').value, parseInt(document.getElementById('bond-type').value)); if(a) select(a); runAnalysis(); };
+window.hydrogenate = () => { atoms.slice().forEach(a => { if(a.sym !== "H") while(a.used < a.val) coreAttach(a, "H", 1); }); updateHUD(); };
+window.removeAtom = () => {
+    if(!selected || atoms.length <= 1) return;
+    selected.b.slice().forEach(bo => {
+        const o = (bo.a === selected ? bo.b : bo.a);
+        o.used -= bo.order; o.b = o.b.filter(x => x.id !== bo.id);
+        scene.remove(bo.group); bonds = bonds.filter(x => x.id !== bo.id);
+    });
+    scene.remove(selected.mesh); atoms = atoms.filter(a => a.id !== selected.id);
+    select(atoms[atoms.length-1]); updateHUD(); runAnalysis();
+};
 
-        window.userAttachAtom = () => { if(selectedAtom) selectAtom(coreAttach(selectedAtom, document.getElementById('el-select').value, parseInt(document.getElementById('bond-type').value))); };
-        
-        window.removeAtom = () => {
-            if(!selectedAtom || atoms.length <= 1) return;
-            const target = selectedAtom;
-            target.connectedBonds.forEach(b => {
-                const other = (b.atomA === target ? b.atomB : b.atomA);
-                other.used -= b.order; other.connectedBonds = other.connectedBonds.filter(x => x.id !== b.id);
-                scene.remove(b.mesh); bonds = bonds.filter(x => x.id !== b.id);
-            });
-            scene.remove(target.mesh); atoms = atoms.filter(a => a.id !== target.id);
-            selectAtom(atoms[atoms.length-1]); updateHUD();
-        };
+function select(a) { if(selected) selected.mesh.material.emissive.setHex(0); selected = a; if(!selected) return; selected.mesh.material.emissive.setHex(0x004466); document.getElementById('active-atom').innerText = `${selected.sym}-${selected.id}`; }
+function updateHUD() {
+    const c = {}; atoms.forEach(a => c[a.sym] = (c[a.sym] || 0) + 1);
+    const ks = Object.keys(c).sort(); let f = "";
+    if(c['C']) { f += "C"+(c['C']>1?c['C']:''); ks.splice(ks.indexOf('C'),1); }
+    if(c['H']) { f += "H"+(c['H']>1?c['H']:''); ks.splice(ks.indexOf('H'),1); }
+    ks.forEach(k => f += k+(c[k]>1?c[k]:'')); document.getElementById('formula').innerText = f || "-";
+}
 
-        window.addEventListener('pointerdown', (e) => {
-            if(e.target.tagName !== "CANVAS") return;
-            mouse.x = (e.clientX/window.innerWidth)*2-1; mouse.y = -(e.clientY/window.innerHeight)*2+1;
-            raycaster.setFromCamera(mouse, camera);
-            const hits = raycaster.intersectObjects(atoms.map(a => a.mesh));
-            if(hits.length > 0) selectAtom(atoms.find(a => a.id === hits[0].object.userData.atomId));
-        });
+addEventListener('pointerdown', e => {
+    if(e.target.tagName !== "CANVAS") return;
+    mouse.x = (e.clientX/window.innerWidth)*2-1; mouse.y = -(e.clientY/window.innerHeight)*2+1;
+    raycaster.setFromCamera(mouse, camera);
+    const hits = raycaster.intersectObjects(atoms.map(a => a.mesh), true);
+    if(hits.length) {
+        let obj = hits[0].object; while(obj.parent && obj.userData.aid === undefined) obj = obj.parent;
+        if(obj.userData.aid !== undefined) select(atoms.find(a => a.id === obj.userData.aid));
+    }
+});
 
-        function updateHUD() {
-            const counts = {}; atoms.forEach(a => counts[a.sym] = (counts[a.sym] || 0) + 1);
-            let f = ""; const ks = Object.keys(counts).sort();
-            if(counts['C']){ f += `C${counts['C']>1?counts['C']:''}`; ks.splice(ks.indexOf('C'),1); }
-            if(counts['H']){ f += `H${counts['H']>1?counts['H']:''}`; ks.splice(ks.indexOf('H'),1); }
-            ks.forEach(k => f += `${k}${counts[k]>1?counts[k]:''}`);
-            document.getElementById('formula').innerText = f || "None";
-        }
-
-        selectAtom(createAtom("C"));
-        function animate() { requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera); }
-        animate();
-        window.addEventListener('resize', () => { camera.aspect = window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
-    </script>
+select(createAtom("C", new THREE.Vector3()));
+(function anim() { requestAnimationFrame(anim); controls.update(); renderer.render(scene, camera); })();
+window.addEventListener('resize', () => { camera.aspect = window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+</script>
 </body>
 </html>
